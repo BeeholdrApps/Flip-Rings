@@ -1,0 +1,386 @@
+/* Flip Rings' own look: everything is a ring, a track or a marble, and screens flip over like the Cs.
+   The only wood is the toy. The colors are the marbles', as in PAL in rings.js */
+:root {
+  color-scheme: light;
+  --red: #c4524a;
+  --blue: #4d7dbf;
+  --yellow: #e2b94a;
+  --green: #5b9a64;
+  --white: #f6f3ee;
+  --font: "Century Gothic", Futura, "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+  --bg: #f1efec;
+  --ink: #2d2e33;
+  --quiet: #66676d;
+  --track: #dad7d2;
+  --groove: #c3c0bb;
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #202125;
+  --ink: #eeece8;
+  --quiet: #a5a6ad;
+  --track: #35363c;
+  --groove: #4b4c53;
+}
+
+* { box-sizing: border-box; margin: 0; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { overflow: hidden; background: var(--bg); color: var(--ink); font: 15px/1.4 var(--font); }
+h1, h2 { font-weight: 700; line-height: 1.1; }
+
+/* Screens come in turning over on the middle line, the way a C does */
+@keyframes flip-in { from { opacity: 0; transform: perspective(900px) rotateX(75deg); } to { opacity: 1; transform: none; } }
+#titleScreen > *, .sheet, #howTo, #done, dialog[open] { animation: flip-in .4s ease-out backwards; }
+
+/* ---- Where the toy sits on each screen ---- */
+
+#board { position: fixed; display: block; touch-action: none; left: 0; top: 76px; width: 100%; height: calc(100% - 136px); }
+body {
+  --name-w: min(560px, 88vw, 62vh);
+  --name-top: 22px;
+  --name-h: calc(var(--name-w) * .2375 + var(--name-top) + 32px);
+  --menu-h: 182px;
+}
+[data-now=title] #board { top: var(--name-h); height: calc(100% - var(--name-h) - var(--menu-h)); min-height: 100px; }
+[data-now=howto] #board { left: 352px; width: calc(100% - 352px); height: calc(100% - 92px); }
+[data-now=puzzles] #board { visibility: hidden; }
+.finished #board, .finished[data-now=howto] #board { left: 0; width: 100%; height: calc(100% - 370px); }
+
+/* ---- Marbles ---- */
+
+.menu i, .bead::before, #options b, #sizes b, .level.solved strong, .level.random strong, #done dd, #lessons .learned::before {
+  background:
+    radial-gradient(circle at 37% 29%, #ffffff9c 0, #ffffff38 17%, #fff0 36%),
+    radial-gradient(circle at 46% 38%, var(--marble) 0 38%, color-mix(in srgb, var(--marble) 62%, #000) 78%);
+}
+
+button { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { cursor: default; opacity: .4; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; border-radius: 22px; }
+
+/* A button with text is a marble and its name. It rolls when you point at it */
+.bead { --marble: var(--blue); min-height: 48px; display: inline-flex; align-items: center; gap: 10px; padding: 0 4px; font-weight: 700; }
+.bead.main { --marble: var(--red); }
+.bead::before { content: ""; width: 28px; height: 28px; flex: none; border-radius: 50%; transition: transform .2s ease-out; }
+.bead:hover::before { transform: translateX(5px); }
+.bead:active::before { transform: scale(.85); }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+
+.icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; }
+.icon:hover:enabled { background: var(--track); }
+.icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#menuButton svg { width: 32px; height: 32px; }
+#menuButton circle:first-child { stroke: var(--red); }
+#menuButton circle:last-child { stroke: var(--blue); }
+.cross:not(.end), .muted .waves, .moon, [data-theme=dark] .sun { display: none; }
+.muted .cross:not(.end), [data-theme=dark] .moon { display: inline; }
+
+/* ---- The bar on top ---- */
+
+#bar {
+  position: fixed;
+  z-index: 1;
+  left: 16px; right: 16px; top: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+  user-select: none;
+}
+#bar button { pointer-events: auto; }
+#where { display: flex; align-items: center; gap: 10px; }
+#heading { font-size: 21px; white-space: nowrap; }
+#subheading { color: var(--quiet); font-size: 12px; white-space: nowrap; }
+.tools { display: flex; gap: 4px; margin-left: auto; }
+
+/* ---- Title ---- */
+
+#titleScreen { position: fixed; inset: 0; pointer-events: none; user-select: none; text-align: center; }
+#name { position: absolute; top: var(--name-top); left: calc(50% - var(--name-w) / 2); width: var(--name-w); }
+#name svg { display: block; width: 100%; height: auto; overflow: visible; }
+#name text { font: 700 60px var(--font); letter-spacing: 9px; text-anchor: middle; }
+#name .left { --side: var(--red); }
+#name .right { --side: var(--blue); }
+#name text, #name .end { fill: var(--side); }
+#name .arc { fill: none; stroke: var(--side); stroke-width: 6; stroke-linecap: round; }
+#name .cross { fill: var(--white); stroke: var(--groove); stroke-width: 2; }
+#tagline { position: absolute; left: 12px; right: 12px; top: calc(var(--name-h) - 26px); color: var(--quiet); }
+#broken { position: absolute; left: 16px; right: 16px; bottom: 40px; }
+
+.menu {
+  position: absolute;
+  bottom: 12px;
+  left: max(6px, calc(50% - 310px));
+  width: min(620px, 100% - 12px);
+  height: 168px;
+  display: flex;
+}
+.groove { position: absolute; left: 0; top: 0; width: 100%; height: 120px; overflow: visible; }
+.groove path { fill: none; stroke: var(--track); stroke-width: 18; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+/* Each marble sits on the curve: at 1/8, 3/8, 5/8 and 7/8 of the way along it */
+.menu button { position: relative; flex: 1 1 0; align-self: flex-start; pointer-events: auto; display: grid; justify-items: center; gap: 7px; padding-top: var(--drop); }
+#play { --marble: var(--red); --drop: 2px; }
+#toPuzzles { --marble: var(--blue); --drop: 26px; }
+#toHowTo { --marble: var(--yellow); --drop: 26px; }
+#toSettings { --marble: var(--green); --drop: 2px; }
+.menu i { width: 66px; height: 66px; display: grid; place-items: center; border-radius: 50%; color: #fff; transition: transform .25s ease-out; }
+#toHowTo i { color: #3d3013; }
+.menu i svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.menu .solid { fill: currentColor; stroke: none; }
+.menu span { max-width: 124px; font-weight: 700; line-height: 1.15; }
+.menu button:hover i { transform: translateX(4px) rotate(14deg); }
+.menu button:active i { transform: scale(.9); }
+
+/* ---- Puzzles: each difficulty is a ring, linked to the next ---- */
+
+#puzzlesScreen { position: fixed; inset: 66px 0 0; overflow: auto; padding: 4px 16px 20px; text-align: center; }
+.sheet { max-width: 720px; margin: auto; }
+.top h1 { font-size: 32px; }
+.top p { margin-top: 4px; color: var(--quiet); }
+#sizes { max-width: 340px; margin: auto; }
+.sheet .buttons { justify-content: center; }
+#tray { --d: min(258px, 37vw); display: flex; flex-wrap: wrap; justify-content: center; margin: 4px 0 12px; }
+.tier { position: relative; flex: none; width: var(--d); height: var(--d); }
+.tier + .tier { margin-left: calc(var(--d) * -.17); }
+.tier::before {
+  content: "";
+  position: absolute;
+  inset: 6%;
+  border: calc(var(--d) * .1) solid color-mix(in srgb, var(--marble) 32%, var(--bg));
+  border-radius: 50%;
+  pointer-events: none;
+}
+.tier h2 { position: absolute; top: 26%; left: 0; right: 0; font-size: 16px; }
+.level {
+  position: absolute;
+  left: var(--x); top: var(--y);
+  width: max(44px, calc(var(--d) * .19)); height: max(44px, calc(var(--d) * .19));
+  translate: -50% -50%;
+}
+/* Clockwise from the top left. They're the h2's next four siblings */
+.level:nth-child(2) { --x: 22.4%; --y: 22.4%; }
+.level:nth-child(3) { --x: 77.6%; --y: 22.4%; }
+.level:nth-child(4) { --x: 77.6%; --y: 77.6%; }
+.level:nth-child(5) { --x: 22.4%; --y: 77.6%; }
+.level.random { --x: 50%; --y: 49%; }
+.level strong {
+  width: 100%; height: 100%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 19px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--marble) 70%, var(--bg));
+  transition: transform .2s ease-out;
+}
+/* Half a marble while you're partway through */
+.level.started strong { background: linear-gradient(0deg, color-mix(in srgb, var(--marble) 65%, var(--bg)) 50%, var(--bg) 50%); }
+.level.solved strong, .level.random strong { color: #fff; text-shadow: 0 1px 2px #0008; box-shadow: none; }
+.level.random { --marble: #85868c; }
+.level span { position: absolute; top: 100%; left: 50%; translate: -50% 0; padding-top: 2px; font-size: 11px; white-space: nowrap; }
+.level:hover strong { transform: scale(1.1); }
+
+/* ---- A choice: a thin track, and a marble that rolls to your stop ---- */
+
+fieldset { border: 0; padding: 0; margin: 16px 0; }
+legend { width: 100%; padding: 0 0 4px; color: var(--quiet); font-size: 13px; text-align: center; }
+fieldset div { position: relative; display: flex; }
+fieldset div::before {
+  content: "";
+  position: absolute;
+  top: 11px; height: 8px;
+  left: calc(50% / var(--n) - 10px); right: calc(50% / var(--n) - 10px);
+  border-radius: 4px;
+  background: var(--track);
+}
+fieldset label { position: relative; flex: 1 1 0; cursor: pointer; }
+fieldset input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+fieldset span { display: block; min-height: 52px; padding-top: 31px; color: var(--quiet); text-align: center; line-height: 1.15; }
+fieldset span::before { content: ""; position: absolute; top: 8px; left: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%; background: var(--groove); }
+fieldset label:hover span, fieldset input:checked + span { color: var(--ink); }
+fieldset input:checked + span { font-weight: 700; }
+fieldset input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 14px; }
+#options b, #sizes b {
+  --marble: var(--blue);
+  position: absolute;
+  top: 1px;
+  left: calc((var(--at) + .5) / var(--n) * 100% - 14px);
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  pointer-events: none;
+  transition: left .32s cubic-bezier(.4, 0, .2, 1);
+}
+#options fieldset:nth-child(2) b { --marble: var(--yellow); }
+#options fieldset:nth-child(3) b { --marble: var(--green); }
+#options fieldset:nth-child(4) b { --marble: var(--red); }
+
+/* ---- Playing and how to play ---- */
+
+footer {
+  position: fixed;
+  left: 0; right: 0; bottom: 18px;
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+#bestSoFar { color: var(--quiet); }
+#bestSoFar:empty { display: none; }
+
+#howTo { position: fixed; left: 24px; top: 92px; bottom: 16px; width: 320px; overflow: auto; padding: 4px; }
+#lessons { list-style: none; padding: 0; margin: 18px 0 14px; }
+#lessons li { --marble: var(--red); position: relative; padding: 0 0 15px 40px; color: var(--quiet); }
+#lessons li:nth-child(2) { --marble: var(--blue); }
+#lessons li:nth-child(3) { --marble: var(--yellow); }
+#lessons li:nth-child(4) { --marble: var(--green); }
+/* The steps are stops down a track */
+#lessons li:not(:last-child)::after { content: ""; position: absolute; left: 10px; top: 25px; bottom: 1px; width: 6px; border-radius: 3px; background: var(--track); }
+#lessons li::before { content: ""; position: absolute; left: 1px; top: 0; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--groove); }
+#lessons .now::before { box-shadow: inset 0 0 0 3px var(--marble); }
+#lessons .learned::before { box-shadow: none; }
+#lessons strong { display: block; color: var(--ink); line-height: 24px; }
+#lessons i { position: absolute; clip-path: inset(50%); }
+
+/* ---- The result: your numbers are in marbles ---- */
+
+#done { position: fixed; left: 12px; right: 12px; bottom: 12px; text-align: center; }
+#done h2 { font-size: 34px; }
+#done dl { display: flex; justify-content: center; gap: 24px; margin: 14px 0 6px; }
+#done dl div { --marble: var(--red); display: flex; flex-direction: column-reverse; align-items: center; gap: 5px; min-width: 92px; }
+#done dl div:nth-child(2) { --marble: var(--blue); }
+#done dl div:nth-child(3) { --marble: var(--green); }
+#done dd {
+  width: 76px; height: 76px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 28px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px #0007;
+}
+#done dt, #remark { color: var(--quiet); font-size: 13px; }
+#remark { min-height: 18px; }
+#done .buttons { justify-content: center; margin-top: 6px; }
+#donePuzzles { --marble: var(--green); }
+.finished footer, .finished #howTo, .finished #undo, .finished #restart { display: none; }
+
+/* ---- Settings: a ring, red on one side and blue on the other ---- */
+
+dialog {
+  margin: auto;
+  width: min(440px, 100% - 24px);
+  max-height: calc(100% - 16px);
+  padding: 20px;
+  color: var(--ink);
+  border: 12px solid transparent;
+  border-radius: 44px;
+  background:
+    linear-gradient(var(--bg), var(--bg)) padding-box,
+    linear-gradient(90deg, var(--red) 50%, var(--blue) 50%) border-box;
+}
+dialog::backdrop { background: #17181b99; }
+dialog h2 { font-size: 24px; text-align: center; }
+dialog fieldset { margin: 12px 0; }
+dialog .buttons { justify-content: center; }
+#erase { min-height: 44px; color: var(--quiet); font-size: 13px; text-decoration: underline; text-underline-offset: 4px; }
+#erase.sure { color: var(--red); font-weight: 700; }
+/* A whole circle where there's room */
+@media (min-width: 620px) and (min-height: 600px) {
+  dialog[open] { width: 568px; height: 568px; max-height: none; padding: 0; border-width: 18px; border-radius: 50%; display: grid; place-items: center; }
+  dialog .inside { width: 356px; }
+  dialog h2 { font-size: 22px; }
+  dialog fieldset { margin: 8px 0; }
+}
+
+/* ---- Narrow windows and phones ---- */
+
+@media (max-width: 899px) {
+  body { --name-top: 62px; }
+}
+@media (max-width: 819px) and (max-aspect-ratio: 5/4) {
+  [data-now=howto] #board { left: 0; top: 68px; width: 100%; height: calc(54% - 72px); }
+  #howTo { left: 16px; right: 16px; top: 55%; bottom: 8px; width: auto; font-size: 14px; }
+  #lessons { margin: 12px 0 4px; }
+  #lessons li { padding-bottom: 7px; }
+  #lessons li:not(.now) span { display: none; }
+}
+@media (max-width: 599px) {
+  body { --name-top: 66px; }
+  #bar { left: 8px; right: 8px; top: 10px; flex-wrap: wrap; }
+  .tools { gap: 2px; }
+  [data-now=game] .tools, [data-now=howto] .tools { width: 100%; justify-content: flex-end; }
+  [data-now=game] #board { top: 110px; height: calc(100% - 166px); }
+  [data-now=howto] #board { top: 104px; height: calc(55% - 106px); }
+  .finished[data-now] #board { top: 104px; height: calc(100% - 424px); }
+
+  .menu i { width: 56px; height: 56px; }
+  .menu i svg { width: 26px; height: 26px; }
+  .menu span { font-size: 12px; }
+  .groove { height: 106px; }
+
+  /* Two rings above and one below, still linked */
+  #puzzlesScreen { padding: 4px 4px 16px; }
+  #tray { --d: min(200px, 50vw); padding-top: 10px; }
+  .tier + .tier { margin-left: calc(var(--d) * -.15); }
+  .tier:nth-child(3) { margin: calc(var(--d) * -.06) 0 0; }
+  .tier h2 { top: 35%; font-size: 12px; }
+  .level strong { font-size: 16px; }
+  .level.random { --y: 61%; }
+  .level.random span { display: none; } /* no room: the ? says it */
+  .level span { font-size: 10px; }
+  .level:nth-child(2) span, .level:nth-child(3) span { top: auto; bottom: 100%; padding: 0 0 1px; }
+
+  #done h2 { font-size: 28px; }
+  #done dl { gap: 4px; }
+  #done dd { width: 62px; height: 62px; font-size: 23px; }
+  #done .buttons { gap: 0 16px; }
+  fieldset span { font-size: 13px; }
+  dialog fieldset { margin: 6px 0; }
+}
+
+/* ---- Short, wide windows, and phones on their side ---- */
+
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  body { --name-w: min(340px, 42vw); --name-top: 40px; }
+  #name { left: calc(22% - var(--name-w) / 2); }
+  #tagline { left: 0; right: 56%; top: calc(var(--name-h) - 24px); font-size: 13px; }
+  .menu { left: 4px; width: 44%; height: 144px; bottom: 4px; }
+  .menu i { width: 52px; height: 52px; }
+  .menu i svg { width: 24px; height: 24px; }
+  .menu span { font-size: 12px; }
+  .groove { height: 100px; }
+  [data-now=title] #board { left: 44%; top: 62px; width: 56%; height: calc(100% - 70px); }
+
+  #board { top: 62px; height: calc(100% - 100px); }
+  [data-now=howto] #board { left: 310px; width: calc(100% - 310px); height: calc(100% - 70px); }
+  #howTo { top: 66px; bottom: 4px; left: 16px; width: 290px; font-size: 13px; }
+  #lessons { margin: 10px 0 2px; }
+  #lessons li:not(.now) { display: none; } /* only room for the step you're on */
+  #lessons li::after { display: none; }
+  .finished[data-now] #board { left: 44%; top: 62px; width: 56%; height: calc(100% - 70px); }
+  #done { right: 56%; bottom: auto; top: 70px; }
+  #done h2 { font-size: 26px; }
+  #done dl { gap: 4px; margin: 8px 0 4px; }
+  #done dd { width: 60px; height: 60px; font-size: 22px; }
+  #done .buttons { gap: 0 16px; }
+  #tray { --d: min(250px, 37vw); }
+  dialog { width: min(680px, 100% - 24px); padding: 10px 20px; }
+  #options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
+  dialog h2 { font-size: 20px; }
+  dialog fieldset { margin: 0; }
+  dialog legend { padding: 0; line-height: 16px; }
+  dialog fieldset span { min-height: 46px; padding-top: 28px; }
+  dialog .buttons .bead { min-height: 44px; }
+  footer { bottom: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { animation: none !important; transition: none !important; }
+}
+/* No room for everything on the smallest phones. Sound is in the settings too */
+@media (max-width: 340px) { #sound { display: none; } }

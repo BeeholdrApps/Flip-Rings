@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flip Rings</title>
+  <script>
+    // Sets the theme before anything is drawn, so a dark screen never flashes white. The rest is in screens.js
+    try {
+      const key = new URLSearchParams(location.search).has('test') ? 'flip-rings-test' : 'flip-rings';
+      const { theme } = JSON.parse(localStorage.getItem(key)) || {};
+      document.documentElement.dataset.theme = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    } catch { /* light */ }
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-now="title">
+  <canvas id="board" aria-label="The rings. Drag a ring to turn it, click the curved arrows beside a ring to flip its outer part."></canvas>
+
+  <!-- On every screen. The parts with a data-scene only show on those screens -->
+  <header id="bar">
+    <div id="where" data-scene="game howto" hidden>
+      <button id="menuButton" class="icon" aria-label="Menu" title="Menu (Esc)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="12" r="6"/><circle cx="15.5" cy="12" r="6"/></svg>
+      </button>
+      <div>
+        <h1 id="heading"></h1>
+        <p id="subheading"></p>
+      </div>
+    </div>
+    <div class="tools">
+      <button id="undo" class="icon" data-scene="game howto" aria-label="Undo" title="Undo (Z)" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-4"/></svg>
+      </button>
+      <button id="restart" class="icon" data-scene="game howto" aria-label="Restart" title="Restart (R)" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.3-5.2M5 4v4.5h4.5"/></svg>
+      </button>
+      <button id="sound" class="icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+      </button>
+      <button id="theme" class="icon" role="switch" aria-label="Dark mode">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g><path class="moon" d="M14 3.5a8.5 8.5 0 1 0 6.5 13A7 7 0 0 1 14 3.5z"/></svg>
+      </button>
+      <button id="settingsButton" class="icon" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="titleScreen" data-scene="title">
+    <!-- The name runs round two linked rings, like FLIP runs round the toy -->
+    <h1 id="name" aria-label="Flip Rings">
+      <svg viewBox="0 0 640 152" aria-hidden="true">
+        <defs>
+          <path id="leftArc" d="M25 131A187 187 0 0 1 335 131"/>
+          <path id="rightArc" d="M305 131A187 187 0 0 1 615 131"/>
+        </defs>
+        <path class="arc left" d="M35 137A175 175 0 0 1 325 137"/>
+        <path class="arc right" d="M315 137A175 175 0 0 1 605 137"/>
+        <text class="left"><textPath href="#leftArc" startOffset="50%">FLIP</textPath></text>
+        <text class="right"><textPath href="#rightArc" startOffset="50%">RINGS</textPath></text>
+        <circle class="end left" cx="35" cy="137" r="11"/>
+        <circle class="end right" cx="605" cy="137" r="11"/>
+        <circle class="end cross" cx="320" cy="132" r="13"/>
+      </svg>
+    </h1>
+    <p id="tagline">Turn, flip, and sort every marble.</p>
+    <!-- Four marbles in a track -->
+    <nav class="menu">
+      <svg class="groove" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12Q50 88 98 12"/></svg>
+      <button id="play" disabled>
+        <i><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M8.5 5.5v13L19 12z"/></svg></i>
+        <span id="playLabel">Play</span>
+      </button>
+      <button id="toPuzzles" disabled>
+        <i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><circle cx="16" cy="8" r="3.2"/><circle cx="8" cy="16" r="3.2"/><circle cx="16" cy="16" r="3.2"/></svg></i>
+        <span>Puzzles</span>
+      </button>
+      <button id="toHowTo" disabled>
+        <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 8.5a3.6 3.6 0 1 1 5.2 3.2c-1.2.6-1.7 1.4-1.7 2.8M12 18.3v.2"/></svg></i>
+        <span>How to play</span>
+      </button>
+      <button id="toSettings" disabled>
+        <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg></i>
+        <span>Settings</span>
+      </button>
+    </nav>
+    <p id="broken" role="alert" hidden>The game couldn’t start. It needs a browser with WebGL 2, and all the files in its folder.</p>
+  </main>
+
+  <main id="puzzlesScreen" data-scene="puzzles" hidden>
+    <div class="sheet">
+      <div class="top">
+        <h1>Puzzles</h1>
+        <p id="progress"></p>
+      </div>
+      <div id="sizes"></div>
+      <div id="tray"></div>
+      <div class="buttons">
+        <button id="puzzlesBack" class="bead main">Back</button>
+        <button id="copyResults" class="bead">Copy my results</button>
+      </div>
+    </div>
+  </main>
+
+  <aside id="howTo" data-scene="howto" hidden>
+    <p>Make every track one color, front and back, with the white marbles where the rings cross. The small marbles show what’s on each back.</p>
+    <ol id="lessons"></ol>
+    <div class="buttons">
+      <button id="howToPlay" class="bead main">Start playing</button>
+      <button id="howToBack" class="bead">Back</button>
+    </div>
+  </aside>
+
+  <footer data-scene="game" hidden><span id="moves"></span><span id="bestSoFar"></span></footer>
+
+  <section id="done" role="status" hidden>
+    <h2>Solved!</h2>
+    <dl>
+      <div><dt>Your moves</dt><dd id="yours"></dd></div>
+      <div id="bestBox"><dt>Your best</dt><dd id="best"></dd></div>
+      <div><dt>Scrambled in</dt><dd id="scrambled"></dd></div>
+    </dl>
+    <p id="remark"></p>
+    <div class="buttons">
+      <button id="next" class="bead main">Next puzzle</button>
+      <button id="again" class="bead">Play again</button>
+      <button id="donePuzzles" class="bead">Puzzles</button>
+    </div>
+  </section>
+
+  <dialog id="settings" aria-labelledby="settingsName">
+    <div class="inside">
+      <h2 id="settingsName">Settings</h2>
+      <div id="options"></div>
+      <div class="buttons">
+        <button id="closeSettings" class="bead main">Done</button>
+        <button id="erase">Erase all my results</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Plain scripts (not modules) and nothing from the internet, so the game runs by double-clicking index.html, offline -->
+  <script src="vendor/three.js"></script>
+  <script src="screens.js"></script>
+  <script src="rings.js"></script>
+</body>
+</html>
